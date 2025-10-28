@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Sistema de Inventario KYTE - Gestiona tu stock de forma profesional">
+    <meta name="theme-color" content="#0891b2">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="KYTE Inventory">
+    <title>KYTE Inventory - PWA</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect fill='%230891b2' width='192' height='192'/><text x='50%' y='50%' font-size='120' fill='white' text-anchor='middle' dominant-baseline='middle'>📦</text></svg>">
+    <link rel="manifest" href="data:application/manifest+json,{%22name%22:%22KYTE%20Inventory%22,%22short_name%22:%22KYTE%22,%22start_url%22:%22./%22,%22display%22:%22standalone%22,%22background_color%22:%22%23111827%22,%22theme_color%22:%22%230891b2%22,%22orientation%22:%22portrait%22,%22scope%22:%22./%22,%22icons%22:[{%22src%22:%22data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%20192%20192%27%3E%3Crect%20fill=%27%230891b2%27%20width=%27192%27%20height=%27192%27%20rx=%2745%27/%3E%3Ctext%20x=%2796%27%20y=%2796%27%20font-size=%27120%27%20fill=%27white%27%20text-anchor=%27middle%27%20dominant-baseline=%27middle%27%3E📦%3C/text%3E%3C/svg%3E%22,%22sizes%22:%22192x192%22,%22type%22:%22image/svg+xml%22,%22purpose%22:%22any%22}]}">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #111827 0%, #1f2937 50%, #0f0f0f 100%);
+            color: #fff;
+            height: 100vh;
+            overflow: hidden;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        
+        .container {
+            display: flex;
+            height: 100vh;
+            flex-direction: column;
+        }
+        
+        .header {
+            background: #111827;
+            border-bottom: 1px solid #374151;
+            padding: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        
+        .header-btn {
+            background: none;
+            border: none;
+            color: #9ca3af;
+            font-size: 1.5rem;
+            cursor: pointer;
+            padding: 0.5rem;
+        }
+        
+        .header-title {
+            font-size: 1.25rem;
+            font-weight: bold;
+            color: #06b6d4;
+            flex: 1;
+            text-align: center;
+        }
+        
+        .content {
+            flex: 1;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        
+        .view {
+            display: none;
+            min-height: 100%;
+            padding: 1.5rem;
+        }
+        
+        .view.active {
+            display: block;
+            animation: slideIn 0.3s;
+        }
+        
+        @keyframes slideIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .alert-banner {
+            background: linear-gradient(135deg, #7f1d1d 0%, #92400e 100%);
+            border-left: 4px solid #ef4444;
+            border-radius: 0.5rem;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .card {
+            background: linear-gradient(135deg, #1e40af 0%, #1e3a8a 100%);
+            border-radius: 0.75rem;
+            padding: 1.25rem;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+        
+        .card.cyan { background: linear-gradient(135deg, #0891b2 0%, #0e7490 100%); }
+        .card.purple { background: linear-gradient(135deg, #a855f7 0%, #7c3aed 100%); }
+        .card.green { background: linear-gradient(135deg, #16a34a 0%, #15803d 100%); }
+        
+        .card-label {
+            font-size: 0.75rem;
+            opacity: 0.8;
+            margin-bottom: 0.5rem;
+        }
+        
+        .card-value {
+            font-size: 1.75rem;
+            font-weight: bold;
+        }
+        
+        .section {
+            background: #1f2937;
+            border: 1px solid #374151;
+            border-radius: 0.75rem;
+            padding: 1.25rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .section-title {
+            font-size: 1.125rem;
+            font-weight: bold;
+            margin-bottom: 1rem;
+        }
+        
+        .product-item {
+            background: #374151;
+            border-radius: 0.5rem;
+            padding: 0.875rem;
+            margin-bottom: 0.75rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        
+        .product-info {
+            flex: 1;
+        }
+        
+        .product-name {
+            font-weight: bold;
+            font-size: 0.95rem;
+            margin-bottom: 0.25rem;
+        }
+        
+        .product-stock {
+            font-size: 0.8rem;
+            color: #d1d5db;
+        }
+        
+        .product-price {
+            color: #06b6d4;
+            font-weight: bold;
+        }
+        
+        .form-group {
+            margin-bottom: 1rem;
+        }
+        
+        .form-label {
+            display: block;
+            margin-bottom: 0.4rem;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+        
+        .form-input {
+            width: 100%;
+            padding: 0.6rem;
+            background: #374151;
+            border: 1px solid #4b5563;
+            border-radius: 0.4rem;
+            color: #fff;
+            font-size: 1rem;
+            -webkit-appearance: none;
+        }
+        
+        .form-input:focus {
+            outline: none;
+            border-color: #06b6d4;
+        }
+        
+        .btn {
+            width: 100%;
+            padding: 0.7rem;
+            border: none;
+            border-radius: 0.4rem;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 0.95rem;
+            -webkit-appearance: none;
+            margin-bottom: 0.5rem;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%);
+            color: #fff;
+        }
+        
+        .btn-secondary {
+            background: #4b5563;
+            color: #fff;
+        }
+        
+        .btn-danger {
+            background: #dc2626;
+            color: #fff;
+        }
+        
+        .btn-small {
+            width: auto;
+            padding: 0.4rem 0.8rem;
+            font-size: 0.8rem;
+            margin: 0 0.2rem;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.8);
+            z-index: 1000;
+        }
+        
+        .modal.show {
+            display: flex;
+            align-items: flex-end;
+        }
+        
+        .modal-content {
+            background: #111827;
+            width: 100%;
+            border-radius: 1rem 1rem 0 0;
+            padding: 1.25rem;
+            max-height: 90vh;
+            overflow-y: auto;
+            border-top: 4px solid #06b6d4;
+        }
+        
+        .search-box {
+            display: flex;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+            background: #1f2937;
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+        }
+        
+        .search-box input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: #fff;
+            outline: none;
+        }
+        
+        .grid-products {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: 0.75rem;
+        }
+        
+        .product-card {
+            background: #1f2937;
+            border: 1px solid #374151;
+            border-radius: 0.5rem;
+            padding: 0.75rem;
+            text-align: center;
+            cursor: pointer;
+        }
+        
+        .product-icon {
+            font-size: 1.75rem;
+            margin-bottom: 0.4rem;
+        }
+        
+        .product-card-name {
+            font-weight: bold;
+            font-size: 0.75rem;
+            margin-bottom: 0.2rem;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        
+        .product-card-price {
+            color: #06b6d4;
+            font-weight: bold;
+            font-size: 0.8rem;
+            margin-bottom: 0.4rem;
+        }
+        
+        .stock-bar {
+            width: 100%;
+            height: 3px;
+            background: #4b5563;
+            border-radius: 2px;
+            overflow: hidden;
+            margin-bottom: 0.4rem;
+        }
+        
+        .stock-bar-fill {
+            height: 100%;
+            background: #10b981;
+        }
+        
+        .stock-bar-fill.warning { background: #f59e0b; }
+        .stock-bar-fill.danger { background: #ef4444; }
+        
+        .cart-badge {
+            position: fixed;
+            bottom: 1.5rem;
+            right: 1.5rem;
+            background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%);
+            color: #fff;
+            width: 55px;
+            height: 55px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+            box-shadow: 0 4px 12px rgba(6, 182, 212, 0.4);
+            cursor: pointer;
+            z-index: 50;
+            font-weight: bold;
+        }
+        
+        .nav-tabs {
+            display: flex;
+            gap: 0;
+            background: #1f2937;
+            border-top: 1px solid #374151;
+            position: sticky;
+            bottom: 0;
+        }
+        
+        .nav-tab {
+            flex: 1;
+            padding: 0.8rem;
+            border: none;
+            background: none;
+            color: #9ca3af;
+            cursor: pointer;
+            border-top: 3px solid transparent;
+            font-weight: 600;
+            white-space: nowrap;
+            font-size: 0.8rem;
+        }
+        
+        .nav-tab.active {
+            color: #06b6d4;
+            border-top-color: #06b6d4;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 1.5rem;
+            color: #9ca3af;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <button class="header-btn" onclick="alert('KYTE Inventory v1.0\n\nSistema de gestión de inventario profesional')">ℹ️</button>
+            <div class="header-title">📦 KYTE</div>
+            <button class="header-btn" id="installBtn" onclick="instalarApp()">📥</button>
+        </div>
+
+        <div class="content">
+            <div class="view active" id="viewInicio">
+                <div id="alertBanner" class="alert-banner" style="display:none;">
+                    <div style="font-weight: bold; color: #fee2e2; margin-bottom: 0.5rem;">🚨 ALERTA DE BAJO STOCK</div>
+                    <div id="alertProducts"></div>
+                </div>
+
+                <div class="grid">
+                    <div class="card cyan">
+                        <div class="card-label">Productos</div>
+                        <div class="card-value" id="totalProductos">0</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-label">Stock Total</div>
+                        <div class="card-value" id="totalStock">0</div>
+                    </div>
+                    <div class="card purple">
+                        <div class="card-label">Valor</div>
+                        <div class="card-value" id="valorInventario">$0</div>
+                    </div>
+                    <div class="card green">
+                        <div class="card-label">Vendidos</div>
+                        <div class="card-value" id="totalVendidos">0</div>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <div class="section-title">📦 Últimos Productos</div>
+                    <div id="ultimosProductos"></div>
+                </div>
+            </div>
+
+            <div class="view" id="viewProductos">
+                <div class="search-box">
+                    <span>🔍</span>
+                    <input type="text" id="searchInput" placeholder="Buscar..." onkeyup="actualizarUI()">
+                </div>
+                <div class="grid-products" id="productsGrid"></div>
+            </div>
+
+            <div class="view" id="viewAgregar">
+                <div class="section">
+                    <div class="section-title">➕ Nuevo Producto</div>
+                    <div class="form-group">
+                        <label class="form-label">Nombre</label>
+                        <input type="text" id="inputNombre" class="form-input" placeholder="Ej: Laptop">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Cantidad</label>
+                        <input type="number" id="inputCantidad" class="form-input" placeholder="0" min="0">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Precio ($)</label>
+                        <input type="number" id="inputPrecio" class="form-input" placeholder="0.00" min="0" step="0.01">
+                    </div>
+                    <button class="btn btn-primary" onclick="agregarProducto()">Agregar Producto</button>
+                </div>
+            </div>
+
+            <div class="view" id="viewVentas">
+                <div class="grid">
+                    <div class="card green">
+                        <div class="card-label">Ventas</div>
+                        <div class="card-value" id="totalVentas">0</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-label">Ingresos</div>
+                        <div class="card-value" id="totalIngresos">$0</div>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <div class="section-title">📋 Historial</div>
+                    <div id="ventasLista"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal" id="cartModal">
+            <div class="modal-content">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                    <h2>🛒 Carrito</h2>
+                    <button class="header-btn" onclick="cerrarCarrito()">✕</button>
+                </div>
+
+                <div id="cartItems" style="max-height: 300px; overflow-y: auto; margin-bottom: 1rem;"></div>
+
+                <div style="background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%); border-radius: 0.5rem; padding: 1rem; margin-bottom: 1rem;">
+                    <div style="font-size: 0.75rem; opacity: 0.8;">💰 TOTAL</div>
+                    <div style="font-size: 1.75rem; font-weight: bold;" id="cartTotal">$0.00</div>
+                </div>
+
+                <button class="btn btn-primary" onclick="finalizarVenta()">✓ FINALIZAR VENTA</button>
+                <button class="btn btn-secondary" onclick="cerrarCarrito()">Seguir Comprando</button>
+            </div>
+        </div>
+
+        <div class="nav-tabs">
+            <button class="nav-tab active" onclick="cambiarVista('inicio')">🏠 Inicio</button>
+            <button class="nav-tab" onclick="cambiarVista('productos')">📦 Productos</button>
+            <button class="nav-tab" onclick="cambiarVista('agregar')">➕ Agregar</button>
+            <button class="nav-tab" onclick="cambiarVista('ventas')">📊 Ventas</button>
+        </div>
+    </div>
+
+    <div class="cart-badge" id="cartBadge" onclick="abrirCarrito()" style="display:none;">0</div>
+
+    <script>
+        let productos = [];
+        let ventas = [];
+        let carrito = [];
+        let installPrompt = null;
+
+        // Registrar Service Worker
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('data:application/javascript,' + encodeURIComponent(`
+                self.addEventListener('install', e => { e.waitUntil(self.skipWaiting()); });
+                self.addEventListener('activate', e => { e.waitUntil(self.clients.matchAll().then(c => c.forEach(client => client.navigate(client.url)))); });
+                self.addEventListener('fetch', e => { e.respondWith(fetch(e.request).catch(() => new Response('Offline'))); });
+            `));
+        }
+
+        // Detectar instalación
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            installPrompt = e;
+            document.getElementById('installBtn').style.color = '#06b6d4';
+        });
+
+        function instalarApp() {
+            if (installPrompt) {
+                installPrompt.prompt();
+                installPrompt.userChoice.then(choice => {
+                    installPrompt = null;
+                });
+            } else {
+                alert('App ya instalada o tu navegador no lo soporta. Usa: Chrome ⋮ → Descargar');
+            }
+        }
+
+        function cargarDatos() {
+            const datos = localStorage.getItem('kyteInventario');
+            if (datos) {
+                const obj = JSON.parse(datos);
+                productos = obj.productos || [];
+                ventas = obj.ventas || [];
+            }
+        }
+
+        function guardarDatos() {
+            localStorage.setItem('kyteInventario', JSON.stringify({ productos, ventas }));
+        }
+
+        function cambiarVista(vista) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.getElementById('view' + vista.charAt(0).toUpperCase() + vista.slice(1)).classList.add('active');
+            document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+            actualizarUI();
+        }
+
+        function actualizarUI() {
+            const totalProductos = productos.length;
+            const totalStock = productos.reduce((s, p) => s + p.cantidad, 0);
+            const valorInventario = productos.reduce((s, p) => s + (p.cantidad * p.precio), 0);
+            const totalVendidos = productos.reduce((s, p) => s + p.vendidos, 0);
+
+            document.getElementById('totalProductos').textContent = totalProductos;
+            document.getElementById('totalStock').textContent = totalStock;
+            document.getElementById('valorInventario').textContent = '$' + valorInventario.toFixed(2);
+            document.getElementById('totalVendidos').textContent = totalVendidos;
+
+            const alertas = productos.filter(p => p.cantidad <= 5);
+            if (alertas.length > 0) {
+                document.getElementById('alertBanner').style.display = 'block';
+                document.getElementById('alertProducts').innerHTML = alertas.map(p => 
+                    `<div style="background: rgba(239,68,68,0.2); padding: 0.5rem; border-radius: 0.25rem; margin-top: 0.25rem; font-size: 0.8rem;">
+                        <strong>${p.nombre}</strong> - ${p.cantidad === 0 ? '❌ AGOTADO' : '⚠️ ' + p.cantidad}
+                    </div>`
+                ).join('');
+            } else {
+                document.getElementById('alertBanner').style.display = 'none';
+            }
+
+            document.getElementById('ultimosProductos').innerHTML = productos.slice(-5).reverse().map(p => `
+                <div class="product-item">
+                    <div class="product-info">
+                        <div class="product-name">${p.nombre}</div>
+                        <div class="product-stock">Stock: ${p.cantidad} | Vendidos: ${p.vendidos}</div>
+                    </div>
+                    <div class="product-price">$${p.precio.toFixed(2)}</div>
+                </div>
+            `).join('') || '<div class="empty-state">Sin productos</div>';
+
+            const search = document.getElementById('searchInput').value.toLowerCase();
+            const filtrados = productos.filter(p => p.nombre.toLowerCase().includes(search));
+            document.getElementById('productsGrid').innerHTML = filtrados.map(p => `
+                <div class="product-card">
+                    <div class="product-icon">📦</div>
+                    <div class="product-card-name">${p.nombre}</div>
+                    <div class="product-card-price">$${p.precio.toFixed(2)}</div>
+                    <div class="stock-bar">
+                        <div class="stock-bar-fill ${p.cantidad > 5 ? '' : p.cantidad > 0 ? 'warning' : 'danger'}" style="width: ${Math.min((p.cantidad / 20) * 100, 100)}%"></div>
+                    </div>
+                    <button class="btn btn-small btn-primary" onclick="agregarAlCarrito(${p.id})" ${p.cantidad === 0 ? 'disabled' : ''}>Agregar</button>
+                </div>
+            `).join('');
+
+            document.getElementById('totalVentas').textContent = ventas.length;
+            document.getElementById('totalIngresos').textContent = '$' + ventas.reduce((s, v) => s + v.total, 0).toFixed(2);
+            document.getElementById('ventasLista').innerHTML = ventas.map(v => `
+                <div class="product-item">
+                    <div class="product-info">
+                        <div class="product-name">${v.fecha} ${v.hora}</div>
+                        <div class="product-stock">${v.items.map(i => i.nombreProducto).join(', ')}</div>
+                    </div>
+                    <div class="product-price">$${v.total.toFixed(2)}</div>
+                </div>
+            `).join('') || '<div class="empty-state">Sin ventas</div>';
+
+            if (carrito.length > 0) {
+                document.getElementById('cartBadge').style.display = 'flex';
+                document.getElementById('cartBadge').textContent = carrito.length;
+            } else {
+                document.getElementById('cartBadge').style.display = 'none';
+            }
+        }
+
+        function agregarProducto() {
+            const nombre = document.getElementById('inputNombre').value.trim();
+            const cantidad = parseInt(document.getElementById('inputCantidad').value) || 0;
+            const precio = parseFloat(document.getElementById('inputPrecio').value) || 0;
+
+            if (nombre && cantidad >= 0 && precio >= 0) {
+                productos.push({ id: Date.now(), nombre, cantidad, precio, vendidos: 0 });
+                document.getElementById('inputNombre').value = '';
+                document.getElementById('inputCantidad').value = '';
+                document.getElementById('inputPrecio').value = '';
+                guardarDatos();
+                actualizarUI();
+                alert('✓ Producto agregado');
+            }
+        }
+
+        function agregarAlCarrito(id) {
+            const producto = productos.find(p => p.id === id);
+            if (producto && producto.cantidad > 0) {
+                const existe = carrito.find(c => c.id === id);
+                if (existe && existe.cantCarrito < producto.cantidad) {
+                    existe.cantCarrito++;
+                } else if (!existe) {
+                    carrito.push({ ...producto, cantCarrito: 1 });
+                }
+                actualizarCarrito();
+                actualizarUI();
+            }
+        }
+
+        function actualizarCarrito() {
+            document.getElementById('cartItems').innerHTML = carrito.map(item => `
+                <div class="product-item">
+                    <div class="product-info">
+                        <div class="product-name">${item.nombre}</div>
+                        <div class="product-stock">$${item.precio.toFixed(2)} c/u</div>
+                    </div>
+                    <div style="display: flex; gap: 0.3rem; align-items: center;">
+                        <button class="btn btn-small btn-danger" onclick="modificarCarrito(${item.id}, ${item.cantCarrito - 1})">−</button>
+                        <span style="width: 30px; text-align: center; font-weight: bold;">${item.cantCarrito}</span>
+                        <button class="btn btn-small btn-primary" onclick="modificarCarrito(${item.id}, ${item.cantCarrito + 1})">+</button>
+                        <div style="color: #06b6d4; font-weight: bold; margin-left: 0.5rem;">$${(item.precio * item.cantCarrito).toFixed(2)}</div>
+                    </div>
+                </div>
+            `).join('');
+            document.getElementById('cartTotal').textContent = '$' + carrito.reduce((s, item) => s + (item.precio * item.cantCarrito), 0).toFixed(2);
+        }
+
+        function modificarCarrito(id, nueva) {
+            const prod = productos.find(p => p.id === id);
+            if (nueva <= 0) {
+                carrito = carrito.filter(c => c.id !== id);
+            } else if (nueva <= prod.cantidad) {
+                const item = carrito.find(c => c.id === id);
+                if (item) item.cantCarrito = nueva;
+            }
+            actualizarCarrito();
+            actualizarUI();
+        }
+
+        function abrirCarrito() {
+            if (carrito.length > 0) document.getElementById('cartModal').classList.add('show');
+        }
+
+        function cerrarCarrito() {
+            document.getElementById('cartModal').classList.remove('show');
+        }
+
+        function finalizarVenta() {
+            if (carrito.length === 0) return;
+            const total = carrito.reduce((s, item) => s + (item.precio * item.cantCarrito), 0);
+            const venta = {
+                id: Date.now(),
+                fecha: new Date().toLocaleDateString('es-ES'),
+                hora: new Date().toLocaleTimeString('es-ES'),
+                items: carrito.map(item => ({
+                    nombreProducto: item.nombre,
+                    cantidad: item.cantCarrito,
+                    precio: item.precio,
+                    subtotal: item.precio * item.cantCarrito
+                })),
+                total
+            };
+            carrito.forEach(item => {
+                const p = productos.find(pr => pr.id === item.id);
+                if (p) {
+                    p.cantidad -= item.cantCarrito;
+                    p.vendidos += item.cantCarrito;
+                }
+            });
+            ventas.unshift(venta);
+            carrito = [];
+            guardarDatos();
+            actualizarUI();
+            cerrarCarrito();
+            alert('✓ Venta finalizada');
+        }
+
+        cargarDatos();
+        actualizarUI();
+    </script>
+</body>
+</html>
